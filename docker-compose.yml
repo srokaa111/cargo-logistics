@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: cargo-logistics-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cargo_logistics
+      POSTGRES_USER: cargo
+      POSTGRES_PASSWORD: cargo
+    ports:
+      - "5432:5432"
+    volumes:
+      - cargo-logistics-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cargo -d cargo_logistics"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./server
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/cargo_logistics
+      DATABASE_USERNAME: cargo
+      DATABASE_PASSWORD: cargo
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+
+volumes:
+  cargo-logistics-data:
